@@ -1,0 +1,30 @@
+{
+  "benchmark_timestamp_utc": "2026-12-10T14:40:16.452119+00:00",
+  "endpoint": "http://127.0.0.1:8000",
+  "records_per_test": 100,
+  "repetitions": 5,
+  "measurement": "End-to-end HTTP client elapsed time, including local API overhead",
+  "single_request_mode": {
+    "median_total_seconds": 0.6253819510020548,
+    "median_seconds_per_record": 0.006253819510020548,
+    "all_repetitions_seconds": [
+      0.6844220329985546,
+      0.721450637000089,
+      0.5807902279993868,
+      0.5370846490004624,
+      0.6253819510020548
+    ]
+  },
+  "batch_mode": {
+    "median_total_seconds": 0.009172513000521576,
+    "median_seconds_per_record": 9.172513000521576e-05,
+    "all_repetitions_seconds": [
+      0.01359772399882786,
+      0.009172513000521576,
+      0.008751123998081312,
+      0.008671109997521853,
+      0.01171895999868866
+    ]
+  },
+  "batch_speedup": 68.1800015946005
+}

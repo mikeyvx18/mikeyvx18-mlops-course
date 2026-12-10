@@ -1,0 +1,33 @@
+2026-12-05 13:59:06,639 | INFO | Starting fleet data ingestion.
+2026-12-05 13:59:06,645 | INFO | Loaded vehicle master: 200 vehicles
+2026-12-05 13:59:06,795 | INFO | Loaded 6 files from /home/meruga/mlops-course/mikeyvx18-mlops-course/project/data/history: 25759 rows
+2026-12-05 13:59:06,933 | INFO | Loaded 6 files from /home/meruga/mlops-course/mikeyvx18-mlops-course/project/data/batches: 26594 rows
+2026-12-05 13:59:06,971 | INFO | Loaded 6 files from /home/meruga/mlops-course/mikeyvx18-mlops-course/project/data/history: 529 rows
+2026-12-05 13:59:07,003 | INFO | Loaded 6 files from /home/meruga/mlops-course/mikeyvx18-mlops-course/project/data/batches: 628 rows
+2026-12-05 13:59:09,359 | INFO | Telemetry output rows: 51310
+2026-12-05 13:59:09,359 | INFO | Repair output rows: 1157
+2026-12-05 13:59:09,359 | INFO | Audit report: /home/meruga/mlops-course/mikeyvx18-mlops-course/project/artifacts/processed/ingestion_audit.json
+2026-12-05 13:59:09,360 | INFO | Fleet data ingestion completed successfully.
+2026-12-05 14:04:21,709 | INFO | Starting fleet data ingestion.
+2026-12-05 14:04:21,713 | INFO | Loaded vehicle master: 200 vehicles
+2026-12-05 14:04:21,819 | INFO | Loaded 6 files from /home/meruga/mlops-course/mikeyvx18-mlops-course/project/data/history: 25759 rows
+2026-12-05 14:04:21,926 | INFO | Loaded 6 files from /home/meruga/mlops-course/mikeyvx18-mlops-course/project/data/batches: 26594 rows
+2026-12-05 14:04:21,955 | INFO | Loaded 6 files from /home/meruga/mlops-course/mikeyvx18-mlops-course/project/data/history: 529 rows
+2026-12-05 14:04:21,992 | INFO | Loaded 6 files from /home/meruga/mlops-course/mikeyvx18-mlops-course/project/data/batches: 628 rows
+2026-12-05 14:04:23,211 | INFO | Telemetry output rows: 51310
+2026-12-05 14:04:23,211 | INFO | Repair output rows: 1157
+2026-12-05 14:04:23,212 | INFO | Audit report: /home/meruga/mlops-course/mikeyvx18-mlops-course/project/artifacts/processed/ingestion_audit.json
+2026-12-05 14:04:23,212 | INFO | Fleet data ingestion completed successfully.
+2026-12-05 14:05:02,529 | INFO | Loaded vehicle master: 200 vehicles
+2026-12-05 14:05:02,652 | INFO | Loaded 6 files from /home/meruga/mlops-course/mikeyvx18-mlops-course/project/data/history: 25759 rows
+2026-12-05 14:05:02,781 | INFO | Loaded 6 files from /home/meruga/mlops-course/mikeyvx18-mlops-course/project/data/batches: 26594 rows
+2026-12-05 14:05:39,285 | INFO | Starting fleet data ingestion.
+2026-12-05 14:05:39,290 | INFO | Loaded vehicle master: 200 vehicles
+2026-12-05 14:05:39,425 | INFO | Loaded 6 files from /home/meruga/mlops-course/mikeyvx18-mlops-course/project/data/history: 25759 rows
+2026-12-05 14:05:39,568 | INFO | Loaded 6 files from /home/meruga/mlops-course/mikeyvx18-mlops-course/project/data/batches: 26594 rows
+2026-12-05 14:05:39,604 | INFO | Loaded 6 files from /home/meruga/mlops-course/mikeyvx18-mlops-course/project/data/history: 529 rows
+2026-12-05 14:05:39,637 | INFO | Loaded 6 files from /home/meruga/mlops-course/mikeyvx18-mlops-course/project/data/batches: 628 rows
+2026-12-05 14:05:41,697 | INFO | Telemetry output rows: 51310
+2026-12-05 14:05:41,698 | INFO | Repair output rows: 1157
+2026-12-05 14:05:41,698 | INFO | Audit report: /home/meruga/mlops-course/mikeyvx18-mlops-course/project/artifacts/processed/ingestion_audit.json
+2026-12-05 14:05:41,698 | INFO | Fleet data ingestion completed successfully.

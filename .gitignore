@@ -4,7 +4,7 @@ __pycache__/
 *.egg-info/
 .pytest_cache/
 
-# Virtual environments (created in Week 1, Part 3 Step 3)
+# Virtual environments
 .venv/
 venv/
 env/
@@ -12,9 +12,12 @@ env/
 # Environment variables
 .env
 
-# Data (see data/README.md — DVC-tracked starting Week 5)
+# Existing course data (DVC)
 data/*
 !data/README.md
+
+# Final project raw fleet dataset
+project/data/
 
 # OS / editor cruft
 .DS_Store
@@ -24,7 +27,10 @@ data/*
 # MLflow / experiment tracking local artifacts
 mlruns/
 wandb/
-<<<<<<< HEAD
 mlflow.db
-=======
->>>>>>> 59731135534eede8e6c5f34f88d18cfcf4549852
+
+# Fleet MLOps generated artifacts
+project/artifacts/backup_*/
+project/artifacts/models/
+project/artifacts/processed/
+project/artifacts/splits/
