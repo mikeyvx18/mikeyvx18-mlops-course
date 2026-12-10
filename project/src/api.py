@@ -3,10 +3,9 @@ import os
 from pathlib import Path
 from typing import Annotated
 
-import mlflow
+import joblib
 import pandas as pd
 from fastapi import Depends, FastAPI, Header, HTTPException
-from mlflow.sklearn import load_model
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
@@ -25,7 +24,10 @@ MODEL_NAME = DEPLOYMENT_CONFIG["registered_model_name"]
 MODEL_VERSION = DEPLOYMENT_CONFIG["model_version"]
 DECISION_THRESHOLD = float(DEPLOYMENT_CONFIG["threshold"])
 FEATURES = DEPLOYMENT_CONFIG["features"]
-MODEL_URI = DEPLOYMENT_CONFIG["model_uri"]
+MODEL_PATH = PROJECT_DIR / "artifacts" / "models" / "logistic_regression.joblib"
+
+if not MODEL_PATH.exists():
+    raise FileNotFoundError(f"Trained model artifact not found: {MODEL_PATH}")
 
 COUNT_FEATURES = {
     "harsh_brake_count",
@@ -33,8 +35,7 @@ COUNT_FEATURES = {
     "active_fault_codes",
 }
 
-mlflow.set_tracking_uri(DEPLOYMENT_CONFIG["tracking_uri"])
-model = load_model(MODEL_URI)
+model = joblib.load(MODEL_PATH)
 
 
 app = FastAPI(

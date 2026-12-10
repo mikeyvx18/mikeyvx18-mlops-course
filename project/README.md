@@ -39,8 +39,15 @@ Selected model: Logistic Regression. Validation-selected threshold: 0.501029.
 The test set was not used for model selection. False-positive alerts are possible; human review is required.
 
 ## Model registration and API
-MLflow registered model: FleetMaintenanceModel, version 1.
-Configuration: artifacts/reports/deployment_config.json.
+The selected Logistic Regression model was registered with MLflow as
+FleetMaintenanceModel, version 1. MLflow is used for experiment tracking
+and model registration.
+
+The FastAPI service loads the packaged, trained model from
+`project/artifacts/models/logistic_regression.joblib`. This makes API
+deployment independent of the original machine's local MLflow tracking
+directory. The deployment threshold and feature configuration are stored
+in `project/artifacts/reports/deployment_config.json`.
 
 Start the API from the repository root:
 ```bash
@@ -54,8 +61,10 @@ Endpoints: GET /health, POST /predict, POST /predict/batch. Prediction endpoints
 
 ## Tests and CI
 Run: python -m pytest project/tests/test_api.py -v
-Eight API tests pass. The model is mocked during tests so local MLflow artifacts are not required.
-GitHub Actions workflow: .github/workflows/fleet-project-ci.yml.
+The API test suite covers authentication, input validation, single
+predictions, and batch predictions. The packaged model artifact is included
+in the repository. GitHub Actions workflow:
+`.github/workflows/fleet-project-ci.yml`.
 
 ## Limitations and responsible use
 The dataset is synthetic and does not establish real-world performance. Driver identity fields are excluded from model inputs. Predictions are not causal findings and must not be used for driver scoring or employment decisions. Maintenance professionals must review alerts.

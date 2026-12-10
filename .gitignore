@@ -31,6 +31,7 @@ mlflow.db
 
 # Fleet MLOps generated artifacts
 project/artifacts/backup_*/
-project/artifacts/models/
+project/artifacts/models/*
+!project/artifacts/models/logistic_regression.joblib
 project/artifacts/processed/
 project/artifacts/splits/
