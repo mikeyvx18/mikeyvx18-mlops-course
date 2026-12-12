@@ -131,7 +131,7 @@ not manufacturer-certified vehicle safety limits.
 
 ### 1. Clone the project
 
-    git clone --branch fleet-layout-reorganization https://github.com/mikeyvx18/mikeyvx18-mlops-course.git
+    git clone --branch main https://github.com/mikeyvx18/mikeyvx18-mlops-course.git
     cd mikeyvx18-mlops-course
 
 ### 2. Obtain the original course datasets
