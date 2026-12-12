@@ -55,9 +55,14 @@ def main():
             "Model selection indicates that test data was used."
         )
 
-    if selection.get("final_champion_confirmed") is not False:
+    if (
+        selection.get("final_champion_confirmed") is not True
+        or selection.get("approval", {}).get("approved") is not True
+        or selection.get("promotion_evidence", {}).get("promotion_eligible") is not True
+        or selection.get("champion_model") != selection.get("candidate_model")
+    ):
         raise ValueError(
-            "Expected a preliminary candidate before final evaluation."
+            "Expected an approved and eligible champion before final evaluation."
         )
 
     if selection.get("selection_dataset") != "validation":
