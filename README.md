@@ -145,7 +145,26 @@ performs paired comparisons, approves an eligible champion,
 registers the model in MLflow and executes monitoring.
 
 The pipeline stops on failure and protects existing deployments.
-Fresh-clone execution verification is pending.
+### Fresh-Clone Verification Results
+
+Verified on December 12, 2026, using Python 3.11.16 on Linux.
+
+| Verification | Result |
+|---|---|
+| Dependency installation | Successful |
+| Dependency compatibility | No broken requirements |
+| Dataset version verification | Passed |
+| End-to-end pipeline | 14/14 stages completed |
+| Pipeline execution time | 76.96 seconds |
+| Automated tests | 24/24 passed |
+| Test execution time | 2.65 seconds |
+| MLflow registration | Successful |
+| Model metrics | Reproduced |
+
+Dependencies were installed in an independent environment.
+The corrected pipeline was then executed in a second clean
+clone using that environment and the original course datasets.
+The local MLflow registry was rebuilt from scratch.
 
 ## Dataset Versioning and Rollback
 
@@ -383,7 +402,7 @@ step-by-step walkthrough of cloning and configuring your copy.
 
 ## How this repo is used
 
-- **New weekly lab starter files** are added to this repo (`course-org/mlops-course-materials`)
+- **New weekly lab starter files** are added to this repo (`MLOps-class/mlops-course-material`)
   before each lab session.
 - Your personal copy has this repo configured as a remote named `upstream`
   (set up in the Week 1 lab). To pull each new week's starter files into your
