@@ -50,6 +50,128 @@ def check_response(response):
     return response.json()
 
 
+
+def run_load_test():
+    from concurrent.futures import ThreadPoolExecutor
+
+    concurrency_levels = [1, 2, 4, 8, 16]
+    total_requests = 160
+    latency_budget_ms = 100
+    results = []
+
+    check_response(session.post(
+        f"{BASE_URL}/predict",
+        headers=HEADERS,
+        json=SAMPLE_RECORD,
+        timeout=30,
+    ))
+
+    def worker(count):
+        latencies = []
+        errors = 0
+
+        with requests.Session() as client:
+            for _ in range(count):
+                start = time.perf_counter()
+
+                try:
+                    response = client.post(
+                        f"{BASE_URL}/predict",
+                        headers=HEADERS,
+                        json=SAMPLE_RECORD,
+                        timeout=30,
+                    )
+                    check_response(response)
+                    latencies.append(
+                        (time.perf_counter() - start) * 1000
+                    )
+                except (requests.RequestException, ValueError):
+                    errors += 1
+
+        return latencies, errors
+
+    for concurrency in concurrency_levels:
+        start = time.perf_counter()
+
+        with ThreadPoolExecutor(max_workers=concurrency) as pool:
+            outputs = list(pool.map(
+                worker,
+                [total_requests // concurrency] * concurrency
+            ))
+
+        elapsed = time.perf_counter() - start
+        latencies = [
+            value for timings, _ in outputs for value in timings
+        ]
+        errors = sum(error for _, error in outputs)
+
+        median = statistics.median(latencies) if latencies else None
+
+        p95 = (
+            statistics.quantiles(
+                latencies, n=100, method="inclusive"
+            )[94]
+            if len(latencies) > 1
+            else latencies[0] if latencies else None
+        )
+
+        result = {
+            "concurrent_clients": concurrency,
+            "requests": total_requests,
+            "successful_requests": len(latencies),
+            "failed_requests": errors,
+            "median_latency_ms": median,
+            "p95_latency_ms": p95,
+            "requests_per_second": len(latencies) / elapsed,
+            "latency_budget_met": (
+                p95 is not None
+                and p95 <= latency_budget_ms
+                and errors == 0
+            ),
+        }
+
+        results.append(result)
+        print(json.dumps(result, indent=2))
+
+    eligible = [r for r in results if r["latency_budget_met"]]
+
+    capacity = max(
+        eligible,
+        key=lambda r: r["requests_per_second"],
+        default=None,
+    )
+
+    report = {
+        "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+        "latency_budget_p95_ms": latency_budget_ms,
+        "allowed_failed_requests": 0,
+        "server_workers_required": 1,
+        "measurement": "Local concurrent HTTP requests",
+        "results": results,
+        "highest_observed_throughput_within_budget": capacity,
+        "limitation": "Short local load test, not sustained production capacity.",
+    }
+
+    output = (
+        Path(__file__).resolve().parents[1]
+        / "artifacts"
+        / "reports"
+        / "load_test_results.json"
+    )
+
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(report, indent=2))
+
+    print("\nLOAD TEST COMPLETED")
+    print(json.dumps(capacity, indent=2))
+    print(f"Saved results to: {output}")
+
+
+if "--load-test" in __import__("sys").argv:
+    run_load_test()
+    raise SystemExit(0)
+
+
 # Warm up both endpoints before measuring.
 check_response(
     session.post(

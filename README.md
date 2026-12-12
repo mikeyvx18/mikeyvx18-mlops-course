@@ -129,22 +129,49 @@ not manufacturer-certified vehicle safety limits.
 
 ## Reproducing the ML Pipeline
 
-Obtain the original course datasets and preserve this structure:
+### 1. Clone the project
 
-    project/data/history/
-    project/data/batches/
+    git clone --branch fleet-layout-reorganization https://github.com/mikeyvx18/mikeyvx18-mlops-course.git
+    cd mikeyvx18-mlops-course
 
-From a fresh clone, install the pinned dependencies using Python 3.11.
+### 2. Obtain the original course datasets
 
-Run the complete initial-training pipeline:
+Download the datasets from the instructor's course repository:
+
+https://github.com/MLOps-class/mlops-course-material
+
+Course repository access may be required.
+
+    git clone https://github.com/MLOps-class/mlops-course-material.git ../mlops-course-material
+    mkdir -p project/data
+    cp -a ../mlops-course-material/project/data/history project/data/
+    cp -a ../mlops-course-material/project/data/batches project/data/
+
+Original datasets must remain unchanged.
+
+### 3. Create the Python environment
+
+    python3.11 -m venv .venv
+    source .venv/bin/activate
+    python -m pip install -r requirements.txt
+    python -m pip check
+
+### 4. Execute the complete pipeline
 
     python scripts/run_pipeline.py --approve-initial
 
-This verifies dataset versions, ingests data, trains models,
-performs paired comparisons, approves an eligible champion,
-registers the model in MLflow and executes monitoring.
+This executes all 14 pipeline stages, including dataset
+verification, ingestion, training, evaluation, champion
+approval, MLflow registration and monitoring.
 
 The pipeline stops on failure and protects existing deployments.
+
+### 5. Execute automated tests
+
+    python -m pytest tests/ -v
+
+Expected result: 24 passed.
+
 ### Fresh-Clone Verification Results
 
 Verified on December 12, 2026, using Python 3.11.16 on Linux.
@@ -224,6 +251,8 @@ Evidence:
 
 ## Final Test Evaluation
 
+[Evaluation evidence](reports/validation/final_test_metrics.json)
+
 | Metric | Result |
 |---|---:|
 | Accuracy | 65.82% |
@@ -264,8 +293,11 @@ mlflow ui --backend-store-uri ./mlruns
 
 Open http://localhost:5000 in a browser.
 
-The local API model and MLflow-registered model produced
-matching probabilities for a sample vehicle.
+The API loads the registered MLflow model directly using
+the generated deployment configuration. A fresh registry
+starts at version 1.
+
+[MLflow registration evidence](reports/validation/registration_summary.json)
 
 ## FastAPI Deployment
 
@@ -348,6 +380,9 @@ not performed.
 
 ## Limitations and Responsible Use
 
+- [Model Card](docs/MODEL_CARD.md)
+- [Threat Model](docs/threat_model.md)
+
 - The dataset is synthetic and does not establish real-world
   predictive performance.
 - False positives can result in unnecessary maintenance reviews.
@@ -373,6 +408,42 @@ not performed.
 
 These are local sequential HTTP measurements using
 the registered champion, not production load tests.
+
+## Extra: Load Test and Latency Budget
+
+The registered champion was tested using one local
+FastAPI serving process and 800 HTTP prediction requests.
+
+The selected latency budget is P95 <= 100 ms
+with zero failed requests.
+
+| Concurrent clients | Median (ms) | P95 (ms) | Requests/sec | Budget met |
+|---:|---:|---:|---:|---|
+| 1 | 9.81 | 15.97 | 94.98 | Yes |
+| 2 | 21.59 | 33.19 | 87.08 | Yes |
+| 4 | 35.16 | 47.76 | 113.39 | Yes |
+| 8 | 62.68 | 87.99 | 123.45 | Yes |
+| 16 | 118.38 | 159.91 | 129.72 | No |
+
+All 800 requests succeeded.
+
+The highest observed throughput within the latency
+budget was 123.45 requests per second with eight
+concurrent clients.
+
+At 16 clients, the P95 latency exceeded the budget.
+
+To reproduce, start the API with one worker and set
+the matching FLEET_API_KEY in the benchmark terminal.
+
+    python -m fleet.benchmark_serving --load-test
+
+[Load test evidence](reports/load_test_results.json)
+
+[Benchmark implementation](fleet/benchmark_serving.py)
+
+These measurements represent short local tests,
+not guaranteed sustained production capacity.
 
 ## Model Evaluation Evidence
 
@@ -434,3 +505,22 @@ step-by-step walkthrough of cloning and configuring your copy.
 Follow the **Week 1 Lab Student Handout** — it covers dev environment setup
 (Python 3.11 + venv), Git/GitHub configuration, and cloning your copy of this
 repo, in order, step by step.
+
+## GitHub Actions CI Evidence
+
+The Fleet MLOps CI workflow runs data validation,
+model, preprocessing, API and security tests.
+
+| CI Run | Result | Evidence |
+|---|---|---|
+| Green | 24 tests passed | [Successful CI run](https://github.com/mikeyvx18/mikeyvx18-mlops-course/actions/runs/49019424032) |
+| Red | 1 failed, 24 passed | [Invalid batch rejection](https://github.com/mikeyvx18/mikeyvx18-mlops-course/actions/runs/49020999486/job/150782352192) |
+
+The red run was a controlled validation demonstration
+on the isolated fleet-validation-demo branch.
+A synthetic telemetry batch deliberately omitted the
+required km_today column. The ingestion system raised
+DataValidationError and CI exited with code 1.
+
+The demonstration test is not included in the working
+project branch. No original datasets were modified.
