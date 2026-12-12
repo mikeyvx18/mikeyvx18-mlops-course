@@ -1,6 +1,6 @@
 {
     "registered_model_name": "FleetMaintenanceModel",
-    "model_version": "1",
+    "model_version": "2",
     "candidate_model": "logistic_regression",
     "threshold": 0.5010293000922861,
     "features": [
@@ -25,7 +25,6 @@
     "selection_objective": "maximize F1 subject to recall >= 0.70",
     "minimum_recall_requirement": 0.7,
     "test_data_used_for_selection": false,
-    "mlflow_run_id": "4bfd157b862f45248555066d94107d2e",
-    "tracking_uri": "file:///home/meruga/mlops-course/mikeyvx18-mlops-course/project/mlruns",
-    "model_uri": "models:/FleetMaintenanceModel/1"
+    "mlflow_run_id": "5db9bb07fc4e429e9bfa51fc9950beee",
+    "model_uri": "models:/FleetMaintenanceModel/2"
 }

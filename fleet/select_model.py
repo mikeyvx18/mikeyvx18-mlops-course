@@ -1,8 +1,10 @@
+import argparse
 import json
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import yaml
 
 
 PROJECT_DIR = Path(__file__).resolve().parents[1]
@@ -27,6 +29,14 @@ REQUIRED_COLUMNS = {
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--approve-initial",
+        action="store_true",
+        help="Explicitly approve an eligible initial champion."
+    )
+    args = parser.parse_args()
+
     if not INPUT_FILE.exists():
         raise FileNotFoundError(
             f"Recall-constrained comparison not found: {INPUT_FILE}"
@@ -154,6 +164,101 @@ def main():
         "test_data_used": False,
         "final_champion_confirmed": False,
     }
+
+
+    # Apply the documented initial promotion rule.
+    rules = yaml.safe_load(
+        (PROJECT_DIR / "rules.yaml").read_text()
+    )
+
+    policy = rules["promotion"]
+    baseline = policy["initial_baseline"]
+    minimum_recall = float(policy["minimum_recall"])
+
+    paired = pd.read_csv(
+        REPORT_DIR / "paired_bootstrap_comparison.csv"
+    )
+
+    name = selection["candidate_model"]
+
+    comparison = paired[
+        (paired["model_a"] == baseline)
+        & (paired["model_b"] == name)
+        & (paired["metric"] == "f1")
+    ]
+
+    if len(comparison) != 1:
+        raise ValueError("Expected one paired baseline comparison.")
+
+    row = comparison.iloc[0]
+
+    baseline_f1 = float(row["observed_model_a"])
+    candidate_f1 = float(row["observed_model_b"])
+
+    improvement = candidate_f1 - baseline_f1
+
+    # Reverse baseline-minus-candidate confidence interval.
+    lower = -float(row["ci_95_upper"])
+    upper = -float(row["ci_95_lower"])
+
+    if not np.isfinite(
+        [baseline_f1, candidate_f1, lower, upper]
+    ).all():
+        raise ValueError("Invalid paired comparison metrics.")
+
+    if not np.isclose(candidate_f1, selection["f1"]):
+        raise ValueError("Candidate F1 does not match selection results.")
+
+    conditions = {
+        "minimum_recall_met":
+            selection["recall"] >= minimum_recall,
+        "baseline_f1_improved":
+            improvement > 0,
+        "positive_confidence_interval":
+            lower > 0,
+        "test_data_excluded":
+            selection["test_data_used"] is False
+    }
+
+    eligible = all(conditions.values())
+
+    selection["promotion_evidence"] = {
+        "comparison_model": baseline,
+        "baseline_f1": baseline_f1,
+        "candidate_f1": candidate_f1,
+        "f1_improvement": improvement,
+        "confidence_interval_95": [lower, upper],
+        "conditions": conditions,
+        "promotion_eligible": eligible,
+        "recommended_decision": (
+            "promote_initial_candidate"
+            if eligible else "retain_baseline"
+        ),
+        "human_approval_required": True,
+        "historical_precommit_verified": False
+    }
+
+    selection["status"] = (
+        "promotion_eligible_pending_approval"
+        if eligible else "promotion_rejected"
+    )
+
+
+    if args.approve_initial:
+        if not eligible:
+            raise RuntimeError(
+                "Promotion denied: candidate failed the promotion rule."
+            )
+
+        selection["status"] = "initial_champion_approved"
+        selection["final_champion_confirmed"] = True
+        selection["champion_model"] = selection["candidate_model"]
+
+        selection["approval"] = {
+            "approved": True,
+            "method": "explicit_operator_cli_approval",
+            "decision": "promote_initial_candidate"
+        }
 
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
 

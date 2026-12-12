@@ -1,9 +1,7 @@
 import os
 import sys
 from pathlib import Path
-from unittest.mock import patch
 
-import numpy as np
 
 os.environ["FLEET_API_KEY"] = "test-only-fleet-key"
 
@@ -11,13 +9,7 @@ PROJECT_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_DIR))
 
 
-class DummyModel:
-    def predict_proba(self, frame):
-        return np.tile([0.25, 0.75], (len(frame), 1))
-
-
-with patch("mlflow.sklearn.load_model", return_value=DummyModel()):
-    from src.api import app
+from fleet.api import app
 
 from fastapi.testclient import TestClient
 

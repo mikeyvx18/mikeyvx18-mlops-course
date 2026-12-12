@@ -12,7 +12,7 @@ import pandas as pd
 
 
 PROJECT_DIR = Path(__file__).resolve().parents[1]
-DATA_DIR = PROJECT_DIR / "data"
+DATA_DIR = PROJECT_DIR / "project" / "data"
 HISTORY_DIR = DATA_DIR / "history"
 BATCH_DIR = DATA_DIR / "batches"
 OUTPUT_DIR = PROJECT_DIR / "artifacts" / "processed"

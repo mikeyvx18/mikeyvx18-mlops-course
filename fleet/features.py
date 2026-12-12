@@ -5,9 +5,12 @@ import numpy as np
 import pandas as pd
 
 
-INPUT_PATH = Path("project/artifacts/processed/model_dataset.csv")
-OUTPUT_PATH = Path("project/artifacts/processed/features_dataset.csv")
-AUDIT_PATH = Path("project/artifacts/processed/feature_cleaning_audit.json")
+PROJECT_DIR = Path(__file__).resolve().parents[1]
+PROCESSED_DIR = PROJECT_DIR / "artifacts" / "processed"
+
+INPUT_PATH = PROCESSED_DIR / "model_dataset.csv"
+OUTPUT_PATH = PROCESSED_DIR / "features_dataset.csv"
+AUDIT_PATH = PROCESSED_DIR / "feature_cleaning_audit.json"
 
 TARGET = "target_unplanned_repair_14d"
 

@@ -1,3 +1,378 @@
+# Fleet Maintenance Prediction — MLOps Final Project
+
+## Project Overview
+
+An end-to-end machine learning and MLOps system that predicts
+the risk of an unplanned vehicle repair within the next 14 days
+using historical fleet telemetry and maintenance records.
+
+The system supports preventive maintenance planning and is
+intended as a maintenance screening tool.
+
+## Project Objectives
+
+- Build a reproducible machine learning pipeline.
+- Validate and clean fleet telemetry data.
+- Prevent data leakage through chronological splitting.
+- Compare multiple classification models.
+- Optimize the classification threshold.
+- Track experiments and register models using MLflow.
+- Serve predictions through a secured FastAPI application.
+- Automate API testing through GitHub Actions.
+
+## Repository Structure
+
+| Directory | Purpose |
+|---|---|
+| fleet/ | Machine learning pipeline and API source code |
+| scripts/ | Data ingestion and execution scripts |
+| tests/ | Data, unit, model and API tests |
+| docs/ | Model documentation and responsible use |
+| reports/ | Evaluation results and figures |
+| examples/ | Example API requests |
+| dataset_versions/ | DVC dataset version metadata |
+| .github/workflows/ | Automated CI workflows |
+| project/ | Official course handouts and local dataset location |
+| labs/ | Original MLOps course laboratory work |
+
+## Installation
+
+Python 3.11 is required.
+
+\`\`\`bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+\`\`\`
+
+## Dataset
+
+The project uses synthetic fleet data provided through the
+MLOps course materials.
+
+Obtain the Fleet dataset from the original course repository
+or instructor-provided materials and place the files in
+project/data/, preserving their original names and structure.
+
+Raw datasets are excluded from public GitHub publication.
+Original data files must not be modified.
+
+| Dataset Statistic | Value |
+|---|---:|
+| Vehicles | 200 |
+| Cleaned telemetry records | 51,310 |
+| Cleaned repair records | 1,157 |
+| Labeled records | 49,386 |
+| Model features | 16 |
+| Positive target rate | 12.99% |
+
+## Data Processing and Leakage Prevention
+
+The pipeline performs ingestion, cleaning, label generation,
+feature engineering and chronological data splitting.
+
+Driver names are excluded from model features and must not
+be included in logs or public examples.
+
+Chronological splitting and an embargo period are used
+to reduce temporal data leakage.
+
+| Split | Records |
+|---|---:|
+| Training | 34,221 |
+| Validation | 6,709 |
+| Test | 4,474 |
+| Excluded embargo records | 3,982 |
+
+### Data-Cleaning Rules
+
+The ingestion and feature-engineering modules implement
+the following dataset-specific cleaning procedures:
+
+| Data Issue | Cleaning Rule |
+|---|---|
+| Inconsistent vehicle IDs | Normalize and match against vehicle master |
+| Invalid dates | Reject invalid observation and repair dates |
+| October date format | Parse day-first dates |
+| Fahrenheit temperatures | Convert to Celsius |
+| Invalid Fahrenheit readings | Set values outside 150-300 F to missing |
+| Invalid Celsius readings | Replace -999 and 255 with missing values |
+| August-September overlap | Remove repeated August 27-31 observations |
+| Exact duplicates | Remove duplicate records |
+| Firmware-only duplicates | Remove firmware metadata and deduplicate |
+| Conflicting telemetry | Reject conflicting vehicle/date records |
+| Duplicate repair IDs | Reject invalid repair dataset |
+| Invalid repair status | Require Y or N |
+| Negative daily distance | Set to missing |
+| Daily distance above 1000 km | Set to missing |
+| Odometer decrease above 1000 km | Set to missing using previous observations |
+| Sensor sentinel values | Replace -999 with missing values |
+| Service age | Calculate days since last service |
+| Negative service age | Set to missing |
+| Driver identity | Remove driver names and IDs |
+
+Sensor sentinel handling applies to oil pressure, battery
+voltage and fuel consumption.
+
+Feature cleaning retains rows and replaces invalid individual
+measurements with missing values. Imputation is deferred
+to the training-only model pipeline.
+
+Vehicle identifiers and dates are retained for chronological
+processing but excluded from model inputs.
+
+Original source datasets are not modified. Cleaned outputs
+and validation audit reports are generated separately.
+
+The numerical cleaning limits are dataset-specific rules,
+not manufacturer-certified vehicle safety limits.
+
+## Reproducing the ML Pipeline
+
+Obtain the original course datasets and preserve this structure:
+
+    project/data/history/
+    project/data/batches/
+
+From a fresh clone, install the pinned dependencies using Python 3.11.
+
+Run the complete initial-training pipeline:
+
+    python scripts/run_pipeline.py --approve-initial
+
+This verifies dataset versions, ingests data, trains models,
+performs paired comparisons, approves an eligible champion,
+registers the model in MLflow and executes monitoring.
+
+The pipeline stops on failure and protects existing deployments.
+Fresh-clone execution verification is pending.
+
+## Dataset Versioning and Rollback
+
+DVC tracks two dataset versions:
+
+- history_v1: January-June historical data.
+- full_v2: Historical data and July-December batches.
+
+Verify dataset versions:
+
+    python scripts/rebuild_dataset_versions.py
+
+Restore the historical snapshot:
+
+    dvc checkout dataset_versions/history_v1.dvc
+
+[Rollback evidence](reports/validation/dataset_rollback.json)
+
+## Results and Decisions
+
+### Model Comparison
+
+All models were compared on the same validation dataset.
+
+| Model | F1-score | Average Precision |
+|---|---:|---:|
+| Dummy baseline | 0.0000 | 0.1394 |
+| Logistic Regression | 0.3781 | 0.3302 |
+| Random Forest | 0.3724 | 0.3171 |
+| HistGradientBoosting | 0.3767 | 0.3359 |
+
+Logistic Regression achieved 70.91% validation recall.
+
+The promotion rule requires minimum recall of 70%,
+positive F1 improvement and a positive lower bound
+of the paired 95% confidence interval.
+
+Using 2,000 vehicle-cluster bootstrap replicates,
+Logistic Regression improved baseline F1 by 0.3781,
+with a 95% confidence interval of [0.3309, 0.4220].
+
+Explicit human approval was recorded.
+Both challengers failed the promotion gate.
+Logistic Regression remains the champion.
+
+The test dataset was excluded from model selection.
+
+The promotion rules were documented retrospectively.
+Historical precommit timing has not been verified.
+
+Evidence:
+
+- [Model selection](reports/validation/model_selection.json)
+- [Paired comparison](reports/validation/paired_bootstrap_comparison.csv)
+- [Challenger decisions](reports/challenger_comparison.json)
+- [Promotion rules](rules.yaml)
+
+## Final Test Evaluation
+
+| Metric | Result |
+|---|---:|
+| Accuracy | 65.82% |
+| Balanced Accuracy | 72.37% |
+| Precision | 34.91% |
+| Recall | 83.24% |
+| F1-score | 0.4919 |
+| ROC-AUC | 0.8057 |
+| Average Precision | 0.5245 |
+| Specificity | 61.51% |
+| Brier Score | 0.2154 |
+
+### Confusion Matrix
+
+| Outcome | Count |
+|---|---:|
+| True Positives | 740 |
+| True Negatives | 2,205 |
+| False Positives | 1,380 |
+| False Negatives | 149 |
+
+The model prioritizes recall to identify potential maintenance
+risks. However, the considerable number of false positives
+requires human review.
+
+## MLflow Experiment Tracking
+
+- Experiment: fleet-maintenance-final-project
+- Registered model: FleetMaintenanceModel
+- Registered version in the completed local run: 2
+- Model URI: models:/FleetMaintenanceModel/2
+
+Launch the local MLflow interface:
+
+\`\`\`bash
+mlflow ui --backend-store-uri ./mlruns
+\`\`\`
+
+Open http://localhost:5000 in a browser.
+
+The local API model and MLflow-registered model produced
+matching probabilities for a sample vehicle.
+
+## FastAPI Deployment
+
+After generating the local model and deployment configuration,
+set a local API key and start the application.
+
+\`\`\`bash
+read -rsp "Enter API key: " FLEET_API_KEY
+export FLEET_API_KEY
+echo
+python -m uvicorn fleet.api:app --host 127.0.0.1 --port 8000
+\`\`\`
+
+Interactive API documentation:
+
+http://127.0.0.1:8000/docs
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | /health | Model and API health |
+| POST | /predict | Single vehicle prediction |
+| POST | /predict/batch | Batch vehicle predictions |
+
+Prediction endpoints require an X-API-Key header.
+
+## Automated Testing
+
+\`\`\`bash
+python -m pytest tests/ -v
+\`\`\`
+
+All 24 tests passed locally using the registered champion.
+
+Tests cover authentication, single and batch predictions,
+missing values, invalid inputs and batch size limits.
+
+## Continuous Integration
+
+GitHub Actions is configured to install dependencies,
+register a synthetic MLflow model and execute all 24 tests.
+
+The CI workflow does not require the original course dataset.
+Synthetic CI artifacts test API functionality rather than
+actual model performance.
+
+## Monthly Monitoring and Decisions
+
+| Month | Records | Alerts | Decision |
+|---|---:|---:|---|
+| July | 4453 | 2 | Wait; investigate temperature drift |
+| August | 4211 | 2 | Wait; investigate temperature drift |
+| September | 4320 | 2 | Wait; investigate temperature drift |
+| October | 4370 | 1 | Wait; investigate ambient temperature |
+| November | 4028 | 4 | Wait; investigate usage changes |
+| December | 2447 | 4 | Wait; investigate usage changes |
+
+Alert thresholds:
+
+- KS statistic >= 0.20.
+- Missing-value increase >= 5 percentage points.
+- Prediction alert-rate change >= 10 percentage points.
+
+Both challengers failed the promotion gate.
+Logistic Regression remains the champion.
+
+Run monthly monitoring:
+
+    python -m fleet.monitoring --monthly
+
+Evidence:
+
+- [Monthly monitoring](reports/monthly_monitoring.json)
+- [Challenger comparison](reports/challenger_comparison.json)
+- [Monitoring rules](rules.yaml)
+
+Monitoring is retrospective. Some replay months were
+included in champion training. Only label-eligible
+records were monitored. New monthly retraining was
+not performed.
+
+## Limitations and Responsible Use
+
+- The dataset is synthetic and does not establish real-world
+  predictive performance.
+- False positives can result in unnecessary maintenance reviews.
+- False negatives may leave potential repair risks undetected.
+- Predictions should support human maintenance decisions.
+- The system must not be used to evaluate or penalize drivers.
+- Production deployment would require real-world validation,
+  monitoring, security controls and periodic model evaluation.
+
+---
+
+## Serving Benchmark
+
+100 records were evaluated over five repetitions.
+
+| Request mode | Median total time |
+|---|---:|
+| Individual API requests | 1.061660 seconds |
+| Batch API request | 0.016379 seconds |
+| Batch speedup | 64.82 times |
+
+[Benchmark evidence](reports/serving_latency_comparison.json)
+
+These are local sequential HTTP measurements using
+the registered champion, not production load tests.
+
+## Model Evaluation Evidence
+
+- [Model selection](reports/validation/model_selection.json)
+- [Paired bootstrap comparison](reports/validation/paired_bootstrap_comparison.csv)
+- [Bootstrap metadata](reports/validation/paired_bootstrap_metadata.json)
+- [Final test metrics](reports/validation/final_test_metrics.json)
+
+Logistic Regression is the approved champion.
+
+## AI Assistance Disclosure
+
+ChatGPT was used to assist with implementation, debugging,
+repository organization, testing and documentation.
+The project owner is responsible for understanding,
+reviewing and verifying the submitted work.
+
+## Original Course Repository Information
+
 # MLOps Course — Materials Template
 
 This is the **template repository** for the MLOps course. Each student clicks

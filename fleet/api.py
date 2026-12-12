@@ -3,7 +3,8 @@ import os
 from pathlib import Path
 from typing import Annotated
 
-import joblib
+import mlflow
+import mlflow.sklearn
 import pandas as pd
 from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -24,10 +25,12 @@ MODEL_NAME = DEPLOYMENT_CONFIG["registered_model_name"]
 MODEL_VERSION = DEPLOYMENT_CONFIG["model_version"]
 DECISION_THRESHOLD = float(DEPLOYMENT_CONFIG["threshold"])
 FEATURES = DEPLOYMENT_CONFIG["features"]
-MODEL_PATH = PROJECT_DIR / "artifacts" / "models" / "logistic_regression.joblib"
+TRACKING_URI = (PROJECT_DIR / "mlruns").resolve().as_uri()
 
-if not MODEL_PATH.exists():
-    raise FileNotFoundError(f"Trained model artifact not found: {MODEL_PATH}")
+mlflow.set_tracking_uri(TRACKING_URI)
+mlflow.set_registry_uri(TRACKING_URI)
+
+MODEL_URI = f"models:/{MODEL_NAME}/{MODEL_VERSION}"
 
 COUNT_FEATURES = {
     "harsh_brake_count",
@@ -35,7 +38,7 @@ COUNT_FEATURES = {
     "active_fault_codes",
 }
 
-model = joblib.load(MODEL_PATH)
+model = mlflow.sklearn.load_model(MODEL_URI)
 
 
 app = FastAPI(
@@ -127,6 +130,11 @@ def predict_records(records: list[VehicleFeatures]):
 
     for column in COUNT_FEATURES:
         frame[column] = frame[column].astype("int64")
+
+    for column in FEATURES:
+        if column not in COUNT_FEATURES:
+            frame[column] = frame[column].astype("float64")
+
 
     probabilities = model.predict_proba(frame)[:, 1]
     predictions = (probabilities >= DECISION_THRESHOLD).astype(int)

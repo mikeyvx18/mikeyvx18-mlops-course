@@ -55,6 +55,21 @@ def main():
     selection = load_json(MODEL_SELECTION)
     test_metrics = load_json(TEST_METRICS)
 
+    if selection.get("final_champion_confirmed") is not True:
+        raise RuntimeError("Champion approval is required.")
+
+    if selection.get("approval", {}).get("approved") is not True:
+        raise RuntimeError("Explicit operator approval is missing.")
+
+    if selection.get("promotion_evidence", {}).get(
+        "promotion_eligible"
+    ) is not True:
+        raise RuntimeError("Candidate failed the promotion gate.")
+
+    if selection.get("champion_model") != selection.get("candidate_model"):
+        raise RuntimeError("Approved champion does not match candidate.")
+
+
     if selection.get("test_data_used") is not False:
         raise ValueError(
             "Model selection metadata indicates test-data use."
@@ -155,14 +170,14 @@ def main():
     # LOG RUN AND REGISTER SELECTED MODEL
     # --------------------------------------------------
 
-    run_name = f"{candidate_model}-selected-candidate"
+    run_name = f"{candidate_model}-approved-champion"
 
     with mlflow.start_run(run_name=run_name) as run:
 
         mlflow.set_tags({
             "project": "Fleet Maintenance Prediction",
             "model": candidate_model,
-            "selection_status": "preliminary_candidate",
+            "selection_status": "initial_champion_approved",
             "selection_dataset": "validation",
             "evaluation_dataset": "chronological_test",
             "data_type": "synthetic_course_dataset",
@@ -193,6 +208,26 @@ def main():
 
         mlflow.log_metric("validation_threshold", threshold)
 
+        mlflow.log_artifact(str(ROOT / "rules.yaml"))
+
+        evidence = selection["promotion_evidence"]
+
+        mlflow.log_metric(
+            "baseline_f1", evidence["baseline_f1"]
+        )
+        mlflow.log_metric(
+            "promotion_f1_improvement", evidence["f1_improvement"]
+        )
+        mlflow.log_metric(
+            "promotion_ci_lower", evidence["confidence_interval_95"][0]
+        )
+        mlflow.log_metric(
+            "promotion_ci_upper", evidence["confidence_interval_95"][1]
+        )
+        mlflow.set_tag("human_approval", "true")
+        mlflow.set_tag("historical_precommit_verified", "false")
+
+
         # Final test metrics are logged as evaluation only.
         for key, value in test_metrics.items():
             if (
@@ -212,7 +247,7 @@ def main():
             {
                 "model_name": REGISTERED_MODEL_NAME,
                 "candidate_model": candidate_model,
-                "selection_status": "preliminary_candidate",
+                "selection_status": "initial_champion_approved",
                 "selection_rule": selection["selection_objective"],
                 "threshold": threshold,
                 "test_data_used_for_selection": False,
@@ -264,6 +299,13 @@ def main():
             "Registered model version is not ready: "
             f"{registered_version.status}"
         )
+
+
+    client.set_registered_model_alias(
+        REGISTERED_MODEL_NAME,
+        "champion",
+        registered_version.version
+    )
 
     deployment_config = {
         "registered_model_name": REGISTERED_MODEL_NAME,
